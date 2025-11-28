@@ -1,0 +1,80 @@
+import sqlite3
+import hashlib
+
+# -----------------------------------------
+#  DATABASE SETUP
+# -----------------------------------------
+conn = sqlite3.connect("students.db")
+cur = conn.cursor()
+
+cur.execute("""
+CREATE TABLE IF NOT EXISTS users(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    username TEXT UNIQUE,
+    password TEXT
+)
+""")
+conn.commit()
+
+
+# -----------------------------------------
+#  PASSWORD HASH FUNCTION
+# -----------------------------------------
+def hash_password(password):
+    return hashlib.sha256(password.encode()).hexdigest()
+
+
+# -----------------------------------------
+#  REGISTER STUDENT
+# -----------------------------------------
+def register():
+    print("\n--- Student Registration ---")
+    username = input("Enter username: ")
+    password = input("Enter password: ")
+
+    try:
+        cur.execute("INSERT INTO users(username, password) VALUES (?, ?)",
+                    (username, hash_password(password)))
+        conn.commit()
+        print("Registration successful! 🎉")
+    except:
+        print("Username already exists! Try another.")
+
+
+# -----------------------------------------
+#  LOGIN STUDENT
+# -----------------------------------------
+def login():
+    print("\n--- Student Login ---")
+    username = input("Enter username: ")
+    password = input("Enter password: ")
+
+    cur.execute("SELECT password FROM users WHERE username = ?", (username,))
+    result = cur.fetchone()
+
+    if result and result[0] == hash_password(password):
+        print("\nLogin Successful! Welcome", username, "🎉")
+    else:
+        print("Invalid username or password ❌")
+
+
+# -----------------------------------------
+#  MAIN PROGRAM
+# -----------------------------------------
+while True:
+    print("\n====== STUDENT PORTAL ======")
+    print("1. Register")
+    print("2. Login")
+    print("3. Exit")
+
+    choice = input("Choose an option: ")
+
+    if choice == "1":
+        register()
+    elif choice == "2":
+        login()
+    elif choice == "3":
+        print("Goodbye!")
+        break
+    else:
+        print("Invalid option. Try again.")
